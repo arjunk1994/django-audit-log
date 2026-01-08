@@ -1,5 +1,8 @@
 from django.db.models import signals
-from django.utils.deprecation import MiddlewareMixin
+try:
+    from django.utils.deprecation import MiddlewareMixin
+except ImportError:
+    MiddlewareMixin = object
 from django.utils.functional import curry
 
 from audit_log import registration, settings
@@ -29,11 +32,22 @@ class UserLoggingMiddleware(MiddlewareMixin):
         if settings.DISABLE_AUDIT_LOG:
             return
         if not request.method in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
-            if hasattr(request, 'user') and request.user.is_authenticated:
-                user = request.user
+            if hasattr(request, 'user'):
+                # Handle both Django 1.x (callable) and Django 2.0+ (property)
+                if callable(request.user.is_authenticated):
+                    is_auth = request.user.is_authenticated()
+                else:
+                    is_auth = request.user.is_authenticated
+
+                if is_auth:
+                    user = request.user
+                else:
+                    user = None
             else:
                 user = None
-            session = request.session.session_key
+            
+
+            session = getattr(request.session, 'session_key', None)
             update_pre_save_info = curry(self._update_pre_save_info, user, session)
             update_post_save_info = curry(self._update_post_save_info, user, session)
             signals.pre_save.connect(update_pre_save_info,  dispatch_uid = (self.__class__, request,), weak = False)

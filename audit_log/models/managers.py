@@ -166,20 +166,10 @@ class AuditLog(object):
                     field.db_index = True
 
 
-                if field.remote_field and field.remote_field.related_name:
-                    field.remote_field.related_name = '_auditlog_{}_{}'.format(
-                        model._meta.model_name,
-                        field.remote_field.related_name
-                    )
-                elif field.remote_field:
-                    try:
-                        if field.remote_field.get_accessor_name():
-                            field.remote_field.related_name = '_auditlog_{}_{}'.format(
-                                model._meta.model_name,
-                                field.remote_field.get_accessor_name()
-                            )
-                    except e:
-                        pass
+                # Use remote_field (Django 2.0+) instead of deprecated rel
+                remote_field = getattr(field, 'remote_field', None)
+                if remote_field and remote_field.related_name:
+                    remote_field.related_name = '_auditlog_%s' % remote_field.related_name
 
                 fields[field.name] = field
 
@@ -211,7 +201,8 @@ class AuditLog(object):
                                                 )
             return result
 
-        action_user_field = LastUserField(related_name = rel_name, editable = False)
+        # LastUserField in audit_log.models.fields already has on_delete=models.SET_NULL as default
+        action_user_field = LastUserField(related_name=rel_name, editable=False)
 
         #check if the manager has been attached to auth user model
         if [model._meta.app_label, model.__name__] == getattr(settings, 'AUTH_USER_MODEL', 'auth.User').split("."):

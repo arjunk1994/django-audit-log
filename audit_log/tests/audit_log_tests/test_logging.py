@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.db import models
 from .models import (Product, WarehouseEntry, ProductCategory, ExtremeWidget,
                         SaleInvoice, Employee, ProductRating, Property, PropertyOwner)
@@ -8,13 +8,12 @@ from .views import (index, rate_product, CategoryCreateView, ProductCreateView,
                     EmployeeCreateView, EmployeeUpdateView)
 from django.test.client import Client
 
-from django.conf.urls import patterns, include, url
+try:
+    from django.conf.urls import patterns, url
+except ImportError:
+    from django.conf.urls import url
 
-# Uncomment the next two lines to enable the admin:
-from django.contrib import admin
-admin.autodiscover()
-
-urlpatterns = patterns('',
+urlpatterns = [
     url(r'^/$', index),
     url(r'^rate/(\d)/$', rate_product),
     url(r'^category/create/$', CategoryCreateView.as_view()),
@@ -27,7 +26,7 @@ urlpatterns = patterns('',
     url(r'^property/update/(?P<pk>\d+)/$', PropertyUpdateView.as_view()),
     url(r'^employee/create/$', EmployeeCreateView.as_view()),
     url(r'^employee/update/(?P<pk>\d+)/$', EmployeeUpdateView.as_view()),
-)
+]
 
 
 
@@ -71,8 +70,8 @@ class LogEntryMetaOptionsTest(TestCase):
         self.failUnlessEqual(WarehouseEntry.audit_log.model._meta.db_table, "%sauditlogentry"%WarehouseEntry._meta.db_table)
 
 
+@override_settings(ROOT_URLCONF='audit_log.tests.audit_log_tests.test_logging')
 class TrackingAuthFieldsTest(TestCase):
-    urls = __name__
 
     def setUp(self):
         category  = ProductCategory.objects.create(name = "gadgets", description = "gadgetry")
@@ -117,8 +116,8 @@ class TrackingAuthFieldsTest(TestCase):
         self.assertEqual(product.productrating_set.all()[0].user, None)
 
 
+@override_settings(ROOT_URLCONF='audit_log.tests.audit_log_tests.test_logging')
 class TrackingChangesTest(TestCase):
-    urls = __name__
 
     def run_client(self, client):
         client.post('/category/create/', {'name': 'Test Category', 'description': 'Test description'})
@@ -208,8 +207,8 @@ class TrackingChangesTest(TestCase):
         c.post('/employee/create/', {'email': 'vvangelovski@gmail.com', 'password': 'testpass'})
 
 
+@override_settings(ROOT_URLCONF='audit_log.tests.audit_log_tests.test_logging')
 class TestOneToOne(TestCase):
-    urls = __name__
 
     def run_client(self, client):
         client.post('/propertyowner/create/', {'name': 'John Dory'})

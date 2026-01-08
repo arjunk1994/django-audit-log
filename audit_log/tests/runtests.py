@@ -41,13 +41,28 @@ settings.configure(
     TEMPLATE_DEBUG=True,
     ALLOWED_HOSTS=[],
     INSTALLED_APPS=ALWAYS_INSTALLED_APPS + CUSTOM_INSTALLED_APPS,
-    MIDDLEWARE_CLASSES=ALWAYS_MIDDLEWARE_CLASSES,
-    ROOT_URLCONF='tests.urls',
+    MIDDLEWARE=ALWAYS_MIDDLEWARE_CLASSES,
+    ROOT_URLCONF='audit_log.tests.urls',
     DATABASES={
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
         }
     },
+    TEMPLATES=[
+        {
+            'BACKEND': 'django.template.backends.django.DjangoTemplates',
+            'DIRS': [os.path.abspath(os.path.join(BASE_DIR, 'templates'))],
+            'APP_DIRS': True,
+            'OPTIONS': {
+                'context_processors': [
+                    'django.template.context_processors.debug',
+                    'django.template.context_processors.request',
+                    'django.contrib.auth.context_processors.auth',
+                    'django.contrib.messages.context_processors.messages',
+                ],
+            },
+        },
+    ],
     LANGUAGE_CODE='en-us',
     TIME_ZONE='UTC',
     USE_I18N=True,
@@ -59,9 +74,6 @@ settings.configure(
         'django.contrib.auth.hashers.MD5PasswordHasher',
     ),
     FIXTURE_DIRS=glob.glob(BASE_DIR + '/' + '*/fixtures/'),
-    TEMPLATE_DIRS = (
-        os.path.abspath(os.path.join(BASE_DIR, 'templates')),
-    ),
 
 
 )
