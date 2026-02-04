@@ -7,25 +7,21 @@ from .views import (index, rate_product, CategoryCreateView, ProductCreateView,
                     PropertyOwnerCreateView, PropertyCreateView, PropertyUpdateView,
                     EmployeeCreateView, EmployeeUpdateView)
 from django.test.client import Client
-
-try:
-    from django.conf.urls import patterns, url
-except ImportError:
-    from django.conf.urls import url
+from django.urls import re_path
 
 urlpatterns = [
-    url(r'^/$', index),
-    url(r'^rate/(\d)/$', rate_product),
-    url(r'^category/create/$', CategoryCreateView.as_view()),
-    url(r'^product/create/$', ProductCreateView.as_view()),
-    url(r'^product/update/(?P<pk>\d+)/$', ProductUpdateView.as_view()),
-    url(r'^product/delete/(?P<pk>\d+)/$', ProductDeleteView.as_view()),
-    url(r'^extremewidget/create/$', ExtremeWidgetCreateView.as_view()),
-    url(r'^propertyowner/create/$', PropertyOwnerCreateView.as_view()),
-    url(r'^property/create/$', PropertyCreateView.as_view()),
-    url(r'^property/update/(?P<pk>\d+)/$', PropertyUpdateView.as_view()),
-    url(r'^employee/create/$', EmployeeCreateView.as_view()),
-    url(r'^employee/update/(?P<pk>\d+)/$', EmployeeUpdateView.as_view()),
+    re_path(r'^/$', index),
+    re_path(r'^rate/(\d)/$', rate_product),
+    re_path(r'^category/create/$', CategoryCreateView.as_view()),
+    re_path(r'^product/create/$', ProductCreateView.as_view()),
+    re_path(r'^product/update/(?P<pk>\d+)/$', ProductUpdateView.as_view()),
+    re_path(r'^product/delete/(?P<pk>\d+)/$', ProductDeleteView.as_view()),
+    re_path(r'^extremewidget/create/$', ExtremeWidgetCreateView.as_view()),
+    re_path(r'^propertyowner/create/$', PropertyOwnerCreateView.as_view()),
+    re_path(r'^property/create/$', PropertyCreateView.as_view()),
+    re_path(r'^property/update/(?P<pk>\d+)/$', PropertyUpdateView.as_view()),
+    re_path(r'^employee/create/$', EmployeeCreateView.as_view()),
+    re_path(r'^employee/update/(?P<pk>\d+)/$', EmployeeUpdateView.as_view()),
 ]
 
 
