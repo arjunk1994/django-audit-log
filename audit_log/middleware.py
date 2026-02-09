@@ -1,9 +1,6 @@
+from functools import partial
+
 from django.db.models import signals
-try:
-    from django.utils.deprecation import MiddlewareMixin
-except ImportError:
-    MiddlewareMixin = object
-from django.utils.functional import curry
 
 from audit_log import registration, settings
 from audit_log.models import fields
@@ -27,13 +24,17 @@ def _enable_audit_log_managers(instance):
             pass
 
 
-class UserLoggingMiddleware(MiddlewareMixin):
-    def process_request(self, request):
+class UserLoggingMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
         if settings.DISABLE_AUDIT_LOG:
-            return
-        if not request.method in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
+            return self.get_response(request)
+
+        connected = False
+        if request.method not in ('GET', 'HEAD', 'OPTIONS', 'TRACE'):
             if hasattr(request, 'user'):
-                # Handle both Django 1.x (callable) and Django 2.0+ (property)
                 if callable(request.user.is_authenticated):
                     is_auth = request.user.is_authenticated()
                 else:
@@ -45,27 +46,22 @@ class UserLoggingMiddleware(MiddlewareMixin):
                     user = None
             else:
                 user = None
-            
 
             session = getattr(request.session, 'session_key', None)
-            update_pre_save_info = curry(self._update_pre_save_info, user, session)
-            update_post_save_info = curry(self._update_post_save_info, user, session)
-            signals.pre_save.connect(update_pre_save_info,  dispatch_uid = (self.__class__, request,), weak = False)
-            signals.post_save.connect(update_post_save_info,  dispatch_uid = (self.__class__, request,), weak = False)
+            update_pre_save_info = partial(self._update_pre_save_info, user, session)
+            update_post_save_info = partial(self._update_post_save_info, user, session)
+            signals.pre_save.connect(update_pre_save_info, dispatch_uid=(self.__class__, request,), weak=False)
+            signals.post_save.connect(update_post_save_info, dispatch_uid=(self.__class__, request,), weak=False)
+            connected = True
 
-    def process_response(self, request, response):
-        if settings.DISABLE_AUDIT_LOG:
-            return
-        signals.pre_save.disconnect(dispatch_uid =  (self.__class__, request,))
-        signals.post_save.disconnect(dispatch_uid =  (self.__class__, request,))
+        try:
+            response = self.get_response(request)
+        finally:
+            if connected:
+                signals.pre_save.disconnect(dispatch_uid=(self.__class__, request,))
+                signals.post_save.disconnect(dispatch_uid=(self.__class__, request,))
+
         return response
-
-    def process_exception(self, request, exception):
-        if settings.DISABLE_AUDIT_LOG:
-            return None
-        signals.pre_save.disconnect(dispatch_uid =  (self.__class__, request,))
-        signals.post_save.disconnect(dispatch_uid =  (self.__class__, request,))
-        return None
 
     def _update_pre_save_info(self, user, session, sender, instance, **kwargs):
         registry = registration.FieldRegistry(fields.LastUserField)
@@ -102,7 +98,7 @@ class UserLoggingMiddleware(MiddlewareMixin):
 
 
 
-class JWTAuthMiddleware(MiddlewareMixin):
+class JWTAuthMiddleware:
     """
     Convenience middleware for users of django-rest-framework-jwt.
     Fixes issue https://github.com/GetBlimp/django-rest-framework-jwt/issues/45
@@ -127,10 +123,14 @@ class JWTAuthMiddleware(MiddlewareMixin):
             pass
         return user
 
-    def process_request(self, request):
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
         from django.utils.functional import SimpleLazyObject
         assert hasattr(request, 'session'),\
         """The Django authentication middleware requires session middleware to be installed.
          Edit your MIDDLEWARE setting to insert 'django.contrib.sessions.middleware.SessionMiddleware'."""
 
         request.user = SimpleLazyObject(lambda: self.get_user_jwt(request))
+        return self.get_response(request)
